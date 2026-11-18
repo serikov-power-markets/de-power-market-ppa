@@ -29,7 +29,7 @@ EEX_URL = ("https://www.eex.com/fileadmin/EEX/Downloads/Markets/Environmentals/"
 MMBTU_PER_MWH = 3.412
 COAL_MWH_PER_T = 6.978
 
-_HEADERS = {"User-Agent": "de-power-market-ppa (research; github.com/michaelserikov/de-power-market-ppa)"}
+_HEADERS = {"User-Agent": "de-power-market-ppa (research; github.com/serikov-power-markets/de-power-market-ppa)"}
 
 
 def _cached(url: str, path: Path) -> bytes:

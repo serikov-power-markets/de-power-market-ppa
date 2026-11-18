@@ -43,7 +43,7 @@ FUEL_SERIES = {
 }
 
 _session = requests.Session()
-_session.headers["User-Agent"] = "de-power-market-ppa (research; github.com/michaelserikov/de-power-market-ppa)"
+_session.headers["User-Agent"] = "de-power-market-ppa (research; github.com/serikov-power-markets/de-power-market-ppa)"
 
 
 def _get_json(url: str, retries: int = 4) -> dict:
