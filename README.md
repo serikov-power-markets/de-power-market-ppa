@@ -12,7 +12,7 @@ What is a MWh of wind or solar power actually worth on the German day-ahead mark
 
 **v0.2: market risk and model validation** ([full report](reports/model_validation_report.md))
 - A Black-76 model for a 12-month PPA price floor (60 EUR/MWh on the monthly average price) was validated like a bank's front-office model: independent Monte Carlo replication (30 prices, all within 1.7 standard errors), analytic Greeks against finite differences (relative error 3e-8), a challenger model calibrated on daily prices and a sensitivity ladder.
-- Main valuation finding: the model ignores that the floor settles on a monthly average and overstates its value by 11.7% under its own assumptions. A two-factor challenger points the same way (Black-76 32% higher), but its level/noise split is not identified from three years of spot data, so the volatility input needs market data (EEX futures or options).
+- Main valuation finding: the model ignores that the floor settles on a monthly average and overstates its value by 13.3% under its own assumptions (with the variance of a monthly average the value is 11.7% lower). A two-factor challenger points the same way (Black-76 32% higher), but its level/noise split is not identified from three years of spot data, so the volatility input needs market data (EEX futures or options).
 - One-day VaR(99%) and ES(97.5%) of a PPA offtaker were backtested over 731 days (Kupiec, Christoffersen, Basel traffic light, ES exceedance test). Normal-EWMA and GARCH(1,1)-t models land in the red zone (19-30 exceptions against 7.3 expected), with solar exceptions almost all on weekends and holidays; historical simulation passes coverage, and conditioning it on the day type fixes the wind position but not solar.
 
 **v0.8: battery scheduling under price uncertainty (stochastic programming, EVPI, VSS, CVaR)**
@@ -35,7 +35,7 @@ What is a MWh of wind or solar power actually worth on the German day-ahead mark
 **v0.4: merit-order dispatch model**
 - A merit-order model of the German lignite, hard-coal and gas fleet, driven by monthly fuel and carbon prices from open sources (World Bank, ECB, EEX auctions), reproduces the hourly day-ahead price with a correlation of 0.71 to 0.74 (daily means 0.82 to 0.85) and a mean absolute error of 20 to 23 EUR/MWh. Two parameters are calibrated on 2023 only; 2024 and 2025 are out of sample, with errors of the same size as in the calibration year.
 - The model dispatches hard coal within 7% of the observed annual output, but runs lignite 12 to 15% too much and gas 12 to 15% too little: part of the gas fleet runs for heat or system services regardless of the price, which a cost-only merit order does not see.
-- What it misses is the tails: it cannot produce negative prices or scarcity spikes, and in 12 to 13% of hours its price drops to zero where actual prices fall gradually (4 to 8% of hours at or below zero). These hours are set by exports, flexibility and bidding behaviour, the next things to model.
+- What it misses is the tails: it cannot produce negative prices or scarcity spikes, and in 12 to 13% of hours its price drops to zero where actual prices fall gradually (4 to 7% of hours at or below zero). These hours are set by exports, flexibility and bidding behaviour, the next things to model.
 
 **v0.3: battery day-ahead arbitrage**
 - A 1 MW battery scheduled optimally on each day's day-ahead prices (88% round trip, 10 EUR/MWh degradation cost) earned 52, 63 and 72 thousand EUR per MW in 2023, 2024 and 2025 with 2 hours of storage, and 29 to 40 (1 hour) or 79 to 114 (4 hours) thousand EUR per MW. Revenue grew by about 40% in two years for every duration.
@@ -158,6 +158,8 @@ Wind errors grow through the day (1.1 GW at night to 1.55 GW in the evening) bec
 **Method.** Monthly means of the hourly day-ahead price; TTF gas and EUA prices as in v0.4. Unit roots: ADF (lag by AIC) and KPSS (statsmodels, whose KPSS p-values are bounded at 0.01 and 0.10). Long run: OLS in levels with HAC errors (3 lags), Engle-Granger and Johansen (constant, one lagged difference). VAR in log differences, lag by AIC up to 4, orthogonalised impulse responses. Forecast errors: hourly TSO day-ahead forecast minus actual generation. Price slope: OLS of the hourly price on the residual-load forecast (load minus wind and solar forecasts) with month fixed effects and HAC errors, per year; the price equivalent multiplies the mean absolute wind+solar error by this slope. It is a sensitivity, not the cost actually paid, which would need intraday and imbalance prices.
 
 
+## v0.6: probabilistic forecasts and what they are worth
+
 ![Fan chart](figures/forecast_fan_chart.png)
 
 | Method (July 2024 to December 2025) | Pinball loss | 80% interval: coverage (Kupiec p) | 90% interval: coverage (Kupiec p) | Mean width of 80% interval |
@@ -184,6 +186,8 @@ Pinball loss in EUR/MWh averaged over the 5%, 10%, ..., 95% quantiles (twice it 
 **Method.** QRA (Nowotarski and Weron): for each of 19 quantile levels a linear quantile regression of the price on the LEAR and boosting point forecasts, fitted on the previous 182 days (pooled over hours) and recalibrated monthly; crossing quantiles are sorted. Benchmark: the LEAR + boosting point forecast plus the empirical quantiles of its errors in the same hour over the previous 182 days. Battery: the v0.3 model (1 MW, 2 MWh, 88% round trip, 10 EUR/MWh degradation) schedules each day on a forecast and is settled at actual prices.
 
 
+## v0.5: day-ahead price forecasting
+
 ![Example week](figures/forecast_example_week.png)
 
 | Model | MAE 2024 | MAE 2025 | MAE 2024-2025 | rMAE vs naive | RMSE 2024-2025 |
@@ -203,6 +207,8 @@ EUR/MWh; out of sample (each forecast uses only data up to the day before). The 
 
 **Method.** Data: day-ahead prices and the TSOs' day-ahead forecasts of load and of onshore wind, offshore wind and solar generation from SMARD (2021-2025), the last EEX EU-allowance auction price before the delivery day and the previous month's TTF gas price. Days are local with 24 hours (clock-change hours interpolated or averaged). LEAR: one LASSO per hour (penalty chosen by AIC) on 249 inputs: prices of d-1, d-2, d-3 and d-7, load and wind+solar forecasts for d, d-1 and d-7, weekday dummies, CO2 and gas; prices are standardised by median and MAD and transformed with asinh, which tames negative prices and spikes; recalibrated every 7 days on rolling windows of 364 and 728 days (the literature recalibrates daily; weekly keeps the run time at about 25 minutes). Gradient boosting: scikit-learn histogram gradient boosting on all hours with the same information plus summary features (yesterday's mean, minimum and maximum, residual-load forecast, renewable share), recalibrated monthly on 728 days. Note on timing: the TSOs publish their wind and solar day-ahead forecasts by 18:00 the day before, after the 12:00 auction; earlier forecasts exist but are not public, and the open benchmarks of the literature use the same series.
 
+
+## v0.4: merit-order dispatch model
 
 ![Daily prices](figures/dispatch_daily_prices.png)
 

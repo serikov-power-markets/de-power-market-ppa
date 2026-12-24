@@ -70,7 +70,7 @@ ES test: on days the loss exceeds VaR(97.5%), the mean of loss minus ES should b
 
 | ID | Severity | Finding |
 |---|---|---|
-| F1 | High | V1 ignores the averaging of the underlying and overstates the floor value by 11.7% under its own assumptions. |
+| F1 | High | V1 ignores the averaging of the underlying and overstates the floor value by 13.3% under its own assumptions (the corrected value is 11.7% lower). |
 | F2 | High | V1's volatility is calibrated to spot monthly averages, which mix predictable seasonal shape and short-term noise with forward risk. The value is highly sensitive to it (vega: -48% / +57% for -/+10 points) and the challenger cannot pin it down from spot data. |
 | F3 | High | R2 and R3 do not meet backtesting standards for either position (red zone, coverage rejected). Exceptions concentrate on weekends and holidays. |
 | F4 | Medium | R1 meets coverage over the full sample but is yellow in its worst year, shows clustered exceptions for wind and does not adapt to seasonal risk. |
